@@ -1,14 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { RefreshCw, Wallet as WalletIcon, Trophy, History } from "lucide-react";
+import {
+  RefreshCw,
+  Wallet as WalletIcon,
+  Trophy,
+  History,
+  Plus,
+  Minus,
+} from "lucide-react";
 
 import OddsFixtureCard from "../components/OddsFixtureCard";
+import { AddFundsModal, WithdrawModal } from "../components/WalletActions";
 import { useAuth } from "../context/AuthContext";
 import { getOddsBoard, getWallet } from "../services/betting";
 import { connectOddsSocket } from "../services/oddsSocket";
 
-// Quick links row to the other betting pages (wallet / jackpots / history).
-function QuickLinks({ balance, authenticated }) {
+// Quick links + deposit/withdraw row, right on the Bet page so funding a
+// bet never requires leaving to the separate Wallet page first.
+function QuickLinks({ balance, authenticated, onDeposit, onWithdraw }) {
   return (
     <div className="flex flex-wrap gap-2">
       <Link
@@ -18,6 +27,26 @@ function QuickLinks({ balance, authenticated }) {
         <WalletIcon size={16} className="text-signal" />
         {authenticated ? `KES ${Number(balance ?? 0).toFixed(2)}` : "Wallet"}
       </Link>
+      {authenticated && (
+        <>
+          <button
+            type="button"
+            onClick={onDeposit}
+            className="flex items-center gap-2 rounded-xl bg-signal px-3 py-2 text-sm font-bold text-ink hover:opacity-90"
+          >
+            <Plus size={16} />
+            Deposit
+          </button>
+          <button
+            type="button"
+            onClick={onWithdraw}
+            className="flex items-center gap-2 rounded-xl border border-white/10 bg-pitch px-3 py-2 text-sm font-bold hover:border-signal/40"
+          >
+            <Minus size={16} />
+            Withdraw
+          </button>
+        </>
+      )}
       <Link
         to="/betting/jackpots"
         className="flex items-center gap-2 rounded-xl border border-white/10 bg-pitch px-3 py-2 text-sm font-semibold hover:border-signal/40"
@@ -45,6 +74,15 @@ export default function Betting() {
   const [balance, setBalance] = useState(null);
   const [competition, setCompetition] = useState("ALL");
   const [live, setLive] = useState(false);
+  const [showDeposit, setShowDeposit] = useState(false);
+  const [showWithdraw, setShowWithdraw] = useState(false);
+
+  const refreshWallet = useCallback(() => {
+    if (!authenticated) return;
+    getWallet()
+      .then((w) => setBalance(w.balance))
+      .catch(() => {});
+  }, [authenticated]);
 
   const load = useCallback(async () => {
     try {
@@ -129,7 +167,33 @@ export default function Betting() {
         </button>
       </div>
 
-      <QuickLinks balance={balance} authenticated={authenticated} />
+      <QuickLinks
+        balance={balance}
+        authenticated={authenticated}
+        onDeposit={() => setShowDeposit(true)}
+        onWithdraw={() => setShowWithdraw(true)}
+      />
+
+      {showDeposit && (
+        <AddFundsModal
+          onClose={() => setShowDeposit(false)}
+          onDone={() => {
+            refreshWallet();
+            setShowDeposit(false);
+          }}
+        />
+      )}
+
+      {showWithdraw && (
+        <WithdrawModal
+          balance={balance}
+          onClose={() => setShowWithdraw(false)}
+          onDone={() => {
+            refreshWallet();
+            setShowWithdraw(false);
+          }}
+        />
+      )}
 
       {competitions.length > 2 && (
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
