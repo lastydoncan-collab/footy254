@@ -61,7 +61,7 @@ Get these from your Daraja app at [developer.safaricom.co.ke](https://developer.
 | `MPESA_PASSKEY` | Yes | In sandbox, use Safaricom's published sandbox passkey (from the Daraja docs' "Test Credentials" page for Lipa na M-Pesa Online). In production, your own passkey from the Daraja dashboard. |
 | `MPESA_PARTY_B` | No | Only set this if you're on a Till (Buy Goods) number different from `MPESA_SHORTCODE`. |
 | `MPESA_CALLBACK_SECRET` | Yes | Random string, 32+ characters — part of your callback URL path so it can't be guessed/spoofed. |
-| `MPESA_CALLBACK_URL` | No | Defaults to `http://localhost:8000/mpesa/callback/{secret}`. **Safaricom can never reach `localhost`** — for a deposit/subscription to actually complete (not just send a prompt), this must be a public HTTPS URL reachable from the internet (e.g. via `ngrok` for local testing, or your real domain once deployed). |
+| `MPESA_CALLBACK_URL` | No | Defaults to `http://localhost:8000/mpesa/callback/{secret}`. **Confirmed: Daraja's sandbox rejects a `localhost`/non-public URL upfront**, before it even attempts to send a prompt — the STK push request itself fails immediately with `400.002.02 Bad Request - Invalid CallBackURL`, not just a missing callback later. For local development, run `ngrok http <your backend port>` and set this to the `https://...ngrok-free.app` URL it gives you (plus your callback path/secret) — every time you restart ngrok's free tier it issues a new URL, so update this again each time. Once deployed, point it at your real domain instead. |
 | `MPESA_REQUEST_TIMEOUT_SECONDS` | No, default `30` | |
 
 **B2C (withdrawals only)** — only needed if you want wallet withdrawals to work:
