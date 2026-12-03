@@ -17,8 +17,14 @@ from time import time
 from dotenv import load_dotenv
 
 # Load .env BEFORE any project module is imported: configuration modules read
-# os.getenv() at import time.
-load_dotenv()
+# os.getenv() at import time. override=True so an edited .env always wins,
+# even if a stale value of the same name was ever set at the OS/terminal
+# level (e.g. a leftover `set MPESA_CALLBACK_URL=...` from earlier testing) -
+# without this, python-dotenv's default is to leave an existing OS
+# environment variable alone, so a value in .env can be silently ignored
+# forever with no error, which is exactly the kind of thing that looks like
+# an unfixable bug but is actually just an invisible stale variable.
+load_dotenv(override=True)
 
 from fastapi import APIRouter, FastAPI, Request  # noqa: E402
 from fastapi.concurrency import run_in_threadpool  # noqa: E402
