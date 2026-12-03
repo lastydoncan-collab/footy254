@@ -31,9 +31,17 @@ if MPESA_TRANSACTION_TYPE not in {"CustomerPayBillOnline", "CustomerBuyGoodsOnli
 _configured_callback_url = os.getenv(
     "MPESA_CALLBACK_URL", "http://localhost:8000/mpesa/callback/{secret}"
 ).strip()
-MPESA_CALLBACK_URL = _configured_callback_url.format(secret=MPESA_CALLBACK_SECRET)
-if "{secret}" not in _configured_callback_url:
-    MPESA_CALLBACK_URL = _configured_callback_url.rstrip("/") + "/" + MPESA_CALLBACK_SECRET
+if "{secret}" in _configured_callback_url:
+    # Template form - substitute the secret into the placeholder.
+    MPESA_CALLBACK_URL = _configured_callback_url.format(secret=MPESA_CALLBACK_SECRET)
+else:
+    # The value already contains the secret written out in full (e.g. an
+    # ngrok URL like https://abc123.ngrok-free.app/mpesa/callback/<secret>
+    # that was built by hand) - use it exactly as given. Previously this
+    # branch *appended* MPESA_CALLBACK_SECRET again regardless, producing a
+    # broken .../callback/<secret>/<secret> URL that doesn't match the
+    # /mpesa/callback/{secret} route at all.
+    MPESA_CALLBACK_URL = _configured_callback_url
 
 SANDBOX_BASE_URL = "https://sandbox.safaricom.co.ke"
 PRODUCTION_BASE_URL = "https://api.safaricom.co.ke"
@@ -82,7 +90,7 @@ _b2c_result_url = os.getenv(
 MPESA_B2C_RESULT_URL = (
     _b2c_result_url.format(secret=MPESA_CALLBACK_SECRET)
     if "{secret}" in _b2c_result_url
-    else _b2c_result_url.rstrip("/") + "/" + MPESA_CALLBACK_SECRET
+    else _b2c_result_url
 )
 
 _b2c_timeout_url = os.getenv(
@@ -91,7 +99,7 @@ _b2c_timeout_url = os.getenv(
 MPESA_B2C_TIMEOUT_URL = (
     _b2c_timeout_url.format(secret=MPESA_CALLBACK_SECRET)
     if "{secret}" in _b2c_timeout_url
-    else _b2c_timeout_url.rstrip("/") + "/" + MPESA_CALLBACK_SECRET
+    else _b2c_timeout_url
 )
 
 
