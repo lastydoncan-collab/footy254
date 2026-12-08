@@ -132,10 +132,18 @@ export async function request(
   options = {},
   _retried = false
 ) {
+  // Most endpoints respond in well under a second, so the default timeout
+  // stays short - that's what lets a genuinely unreachable server fail fast
+  // instead of leaving the user staring at a spinner. A few endpoints (M-Pesa
+  // STK push, in particular) wait on a slow third-party API (Safaricom's
+  // Daraja sandbox is a known-flaky dependency, independent of this app) and
+  // pass a longer timeoutMs explicitly rather than this changing for
+  // everyone.
+  const { timeoutMs, ...fetchOptions } = options;
   const controller = new AbortController();
   const timer = setTimeout(
     () => controller.abort(),
-    REQUEST_TIMEOUT_MS
+    timeoutMs || REQUEST_TIMEOUT_MS
   );
 
   let response;
@@ -144,9 +152,9 @@ export async function request(
     response = await fetch(
       `${BASE_URL}${endpoint}`,
       {
-        ...options,
+        ...fetchOptions,
         credentials: "include",
-        headers: options.headers,
+        headers: fetchOptions.headers,
         signal: controller.signal,
       }
     );
@@ -231,7 +239,8 @@ export function get(endpoint) {
 
 export function post(
   endpoint,
-  body = {}
+  body = {},
+  { timeoutMs } = {}
 ) {
   return request(endpoint, {
     method: "POST",
@@ -239,6 +248,7 @@ export function post(
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),
+    timeoutMs,
   });
 }
 

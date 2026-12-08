@@ -20,7 +20,13 @@ MPESA_CALLBACK_SECRET = os.getenv("MPESA_CALLBACK_SECRET", "").strip()
 MPESA_TRANSACTION_TYPE = os.getenv(
     "MPESA_TRANSACTION_TYPE", "CustomerPayBillOnline"
 ).strip()
-MPESA_REQUEST_TIMEOUT_SECONDS = int(os.getenv("MPESA_REQUEST_TIMEOUT_SECONDS", "30"))
+# Safaricom's own Daraja sandbox is a documented, currently-reported-flaky
+# dependency (connections dropping / slow responses, independent of this
+# app's code) since the Daraja 3.0 platform rollout - 30s was cutting it too
+# close for a request that sometimes genuinely just takes a while to be
+# answered. 60s gives real (if slow) responses more room to arrive instead
+# of being cut off right as Safaricom was about to reply.
+MPESA_REQUEST_TIMEOUT_SECONDS = int(os.getenv("MPESA_REQUEST_TIMEOUT_SECONDS", "60"))
 
 if MPESA_TRANSACTION_TYPE not in {"CustomerPayBillOnline", "CustomerBuyGoodsOnline"}:
     raise RuntimeError(

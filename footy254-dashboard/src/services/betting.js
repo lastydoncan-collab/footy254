@@ -81,11 +81,18 @@ export async function demoTopUp(amount) {
 // wallet page for what it takes to go from this to a real production
 // deposit (a Safaricom business approval, not more code).
 
+// 65s: a bit longer than the backend's own MPESA_REQUEST_TIMEOUT_SECONDS
+// (60s by default) so a slow-but-real Daraja response has time to come back
+// as an actual error message, instead of the frontend giving up first with
+// a generic "server took too long" that hides it.
+const MPESA_REQUEST_TIMEOUT_MS = 65000;
+
 export async function initiateMpesaDeposit({ phone, amount }) {
-  return await post("/betting/wallet/mpesa/stk-push", {
-    phone,
-    amount: Number(amount),
-  });
+  return await post(
+    "/betting/wallet/mpesa/stk-push",
+    { phone, amount: Number(amount) },
+    { timeoutMs: MPESA_REQUEST_TIMEOUT_MS }
+  );
 }
 
 export async function getMpesaDepositStatus(checkoutRequestId) {
@@ -102,10 +109,11 @@ export async function getMpesaDepositStatus(checkoutRequestId) {
 // for the outcome instead.
 
 export async function initiateMpesaWithdrawal({ phone, amount }) {
-  return await post("/betting/wallet/mpesa/withdraw", {
-    phone,
-    amount: Number(amount),
-  });
+  return await post(
+    "/betting/wallet/mpesa/withdraw",
+    { phone, amount: Number(amount) },
+    { timeoutMs: MPESA_REQUEST_TIMEOUT_MS }
+  );
 }
 
 export async function getMpesaRequests() {
